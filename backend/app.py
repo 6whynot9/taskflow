@@ -1,4 +1,4 @@
-from pathlib import Path
+from pathlib import Path # учебная версия API
 
 from flask import Flask, jsonify, request
 
