@@ -1,5 +1,7 @@
 # учебная версия API: CRUD задач
 
+from auth import auth_bp, bcrypt
+
 from pathlib import Path
 
 from flask import Flask, jsonify, request
@@ -10,6 +12,8 @@ app = Flask(__name__, instance_path=str(Path(__file__).resolve().parent / "insta
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///taskflow.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
+bcrypt.init_app(app)
+app.register_blueprint(auth_bp)
 
 
 def init_database():
