@@ -1,5 +1,7 @@
 # учебная версия API: CRUD задач
 
+import logging
+
 from auth import auth_bp, bcrypt
 
 from pathlib import Path
@@ -8,7 +10,27 @@ from flask import Flask, jsonify, request
 
 from models import Comment, Project, Task, db
 
-app = Flask(__name__, instance_path=str(Path(__file__).resolve().parent / "instance"))
+app = Flask(__name__, instance_path=str(
+    Path(__file__).resolve().parent / "instance"))
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[logging.FileHandler("app.log"), logging.StreamHandler()],
+)
+app.logger.info("TaskFlow started")
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({"error": "not found"}), 404
+
+
+@app.errorhandler(500)
+def server_error(error):
+    app.logger.exception("Unhandled server error")
+    return jsonify({"error": "internal server error"}), 500
+
+
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///taskflow.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
@@ -123,8 +145,10 @@ def delete_task(task_id):
     db.session.commit()
     return "", 204
 
+
 @app.post("/projects")
 def create_project():
+
     data = request.get_json(silent=True) or {}
     name = str(data.get("name", "")).strip()
     if not name:
@@ -164,5 +188,14 @@ def get_comments(task_id):
     if task is None:
         return error("task not found", 404)
     return jsonify([{"id": c.id, "text": c.text} for c in task.comments])
+
+
+app.run(debug=True)
+
+
+def debug_error():
+    raise RuntimeError("training error")
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
